@@ -26,16 +26,16 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:solidui/solidui.dart';
 
 import 'package:rolopod/models/contact.dart';
+import 'package:rolopod/utils/field_period.dart';
 import 'package:rolopod/widgets/error_dialog.dart';
 
 /// Build a PDF document listing [contacts], sorted alphabetically by name.
@@ -43,7 +43,7 @@ import 'package:rolopod/widgets/error_dialog.dart';
 /// Uses Noto Sans (loaded from Google Fonts) so that Unicode names and
 /// characters render correctly, rather than the bare Helvetica default.
 Future<Uint8List> buildContactsPdf(List<Contact> contacts) async {
-  final dateStr = DateFormat('d MMMM yyyy').format(DateTime.now());
+  final dateStr = formatDay(DateTime.now());
 
   final sorted = [...contacts]
     ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
@@ -101,17 +101,22 @@ List<pw.Widget> _contactBlock(Contact c) {
         : c.organisation!;
     lines.add(_detail(role));
   }
-  for (final e in c.emails) {
-    lines.add(_detail('${e.label}: ${e.value}'));
+  // 20261206 gjw Most recent first, as on the contact card, with any From/To
+  // dates after the value.
+
+  for (final e in byRecency(c.emails)) {
+    lines.add(_detail('${e.label}: ${e.value}${_when(e)}'));
   }
-  for (final p in c.phones) {
-    lines.add(_detail('${p.label}: ${p.value}'));
+  for (final p in byRecency(c.phones)) {
+    lines.add(_detail('${p.label}: ${p.value}${_when(p)}'));
   }
-  for (final a in c.addresses) {
-    if (a.summary.isNotEmpty) lines.add(_detail('${a.label}: ${a.summary}'));
+  for (final a in byRecency(c.addresses)) {
+    if (a.summary.isNotEmpty) {
+      lines.add(_detail('${a.label}: ${a.summary}${_when(a)}'));
+    }
   }
-  for (final u in c.urls) {
-    lines.add(_detail(u.value));
+  for (final u in byRecency(c.urls)) {
+    lines.add(_detail('${u.value}${_when(u)}'));
   }
   if (c.notes != null && c.notes!.isNotEmpty) {
     lines.addAll(_markdownToPdf(c.notes!));
@@ -131,6 +136,14 @@ List<pw.Widget> _contactBlock(Contact c) {
     pw.Divider(thickness: 1, color: PdfColors.grey400),
     pw.SizedBox(height: 8),
   ];
+}
+
+/// The From/To dates of [d] in brackets, or nothing when neither is set.
+
+String _when(Dated d) {
+  final text = periodText(d.start, d.end);
+
+  return text == null ? '' : ' ($text)';
 }
 
 pw.Widget _detail(String text) => pw.Padding(

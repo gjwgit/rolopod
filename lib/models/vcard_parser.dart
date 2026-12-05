@@ -28,6 +28,7 @@ library;
 import 'package:flutter/foundation.dart';
 
 import 'package:rolopod/models/contact.dart';
+import 'package:rolopod/utils/field_period.dart';
 
 // ── Date parser ───────────────────────────────────────────────────────────────
 
@@ -67,6 +68,16 @@ String _vEncode(String s) => s
     .replaceAll(',', r'\,')
     .replaceAll(';', r'\;');
 
+/// The From/To dates of [d] as vCard parameters.
+///
+/// vCard has no standard per-entry dates, so these are extension parameters
+/// that other readers ignore.
+
+String _vDates(Dated d) => [
+      if (d.start != null) ';X-START=${isoDay(d.start!)}',
+      if (d.end != null) ';X-END=${isoDay(d.end!)}',
+    ].join();
+
 /// Serialise [contacts] to a vCard 3.0 document.
 String toVcard(List<Contact> contacts) {
   final buf = StringBuffer();
@@ -87,20 +98,20 @@ String toVcard(List<Contact> contacts) {
       buf.writeln('TITLE:${_vEncode(c.jobTitle!)}');
     }
     for (final e in c.emails) {
-      buf.writeln('EMAIL;TYPE=${e.label}:${e.value}');
+      buf.writeln('EMAIL;TYPE=${e.label}${_vDates(e)}:${e.value}');
     }
     for (final p in c.phones) {
-      buf.writeln('TEL;TYPE=${p.label}:${p.value}');
+      buf.writeln('TEL;TYPE=${p.label}${_vDates(p)}:${p.value}');
     }
     for (final a in c.addresses) {
       buf.writeln(
-        'ADR;TYPE=${a.label}:;;${_vEncode(a.street ?? '')};'
+        'ADR;TYPE=${a.label}${_vDates(a)}:;;${_vEncode(a.street ?? '')};'
         '${_vEncode(a.city ?? '')};${_vEncode(a.state ?? '')};'
         '${_vEncode(a.postcode ?? '')};${_vEncode(a.country ?? '')}',
       );
     }
     for (final u in c.urls) {
-      buf.writeln('URL:${u.value}');
+      buf.writeln('URL${_vDates(u)}:${u.value}');
     }
     if (c.birthday != null) {
       buf.writeln(
@@ -142,6 +153,8 @@ Contact? _parseVcardBlock(String block, {required String bookName}) {
     if (colon < 0) continue;
     final key = line.substring(0, colon).toUpperCase();
     final value = line.substring(colon + 1).trim();
+    final start = _parseDate(_vParam(key, 'X-START'));
+    final end = _parseDate(_vParam(key, 'X-END'));
 
     if (key == 'FN') {
       displayName = value;
@@ -152,12 +165,26 @@ Contact? _parseVcardBlock(String block, {required String bookName}) {
     } else if (key.startsWith('EMAIL')) {
       final label = _vParam(key, 'TYPE') ?? 'email';
       if (value.isNotEmpty) {
-        emails.add(ContactField(label: label.toLowerCase(), value: value));
+        emails.add(
+          ContactField(
+            label: label.toLowerCase(),
+            value: value,
+            start: start,
+            end: end,
+          ),
+        );
       }
     } else if (key.startsWith('TEL')) {
       final label = _vParam(key, 'TYPE') ?? 'phone';
       if (value.isNotEmpty) {
-        phones.add(ContactField(label: label.toLowerCase(), value: value));
+        phones.add(
+          ContactField(
+            label: label.toLowerCase(),
+            value: value,
+            start: start,
+            end: end,
+          ),
+        );
       }
     } else if (key.startsWith('ADR')) {
       final label = _vParam(key, 'TYPE') ?? 'address';
@@ -170,11 +197,15 @@ Contact? _parseVcardBlock(String block, {required String bookName}) {
           state: parts.length > 4 ? _vDecode(parts[4]) : null,
           postcode: parts.length > 5 ? _vDecode(parts[5]) : null,
           country: parts.length > 6 ? _vDecode(parts[6]) : null,
+          start: start,
+          end: end,
         ),
       );
     } else if (key.startsWith('URL')) {
       if (value.isNotEmpty) {
-        urls.add(ContactField(label: 'url', value: value));
+        urls.add(
+          ContactField(label: 'url', value: value, start: start, end: end),
+        );
       }
     } else if (key == 'ORG') {
       organisation = value.split(';').first;

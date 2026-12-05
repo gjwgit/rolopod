@@ -25,11 +25,11 @@
 
 library;
 
-import 'package:flutter/material.dart';
-
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:rolopod/models/contact.dart';
+import 'package:rolopod/pages/date_range_fields.dart';
 import 'package:rolopod/utils/capitalise_first_formatter.dart';
 
 // ── Section label ─────────────────────────────────────────────────────────────
@@ -115,14 +115,22 @@ class LabeledField {
   final TextEditingController label;
   final TextEditingController value;
   final FocusNode valueFocus;
+  final ValueNotifier<DateTime?> start;
+  final ValueNotifier<DateTime?> end;
 
-  LabeledField({required String label, required String value})
-      : label = TextEditingController(text: label),
+  LabeledField({
+    required String label,
+    required String value,
+    DateTime? start,
+    DateTime? end,
+  })  : label = TextEditingController(text: label),
         value = TextEditingController(text: value),
-        valueFocus = FocusNode();
+        valueFocus = FocusNode(),
+        start = ValueNotifier(start),
+        end = ValueNotifier(end);
 
   factory LabeledField.from(ContactField f) =>
-      LabeledField(label: f.label, value: f.value);
+      LabeledField(label: f.label, value: f.value, start: f.start, end: f.end);
 
   factory LabeledField.empty(String defaultLabel) =>
       LabeledField(label: defaultLabel, value: '');
@@ -131,6 +139,8 @@ class LabeledField {
     label.dispose();
     value.dispose();
     valueFocus.dispose();
+    start.dispose();
+    end.dispose();
   }
 }
 
@@ -140,6 +150,8 @@ extension LabeledFieldListX on List<LabeledField> {
         (f) => ContactField(
           label: f.label.text.trim().isEmpty ? 'other' : f.label.text.trim(),
           value: f.value.text.trim(),
+          start: f.start.value,
+          end: f.end.value,
         ),
       )
       .toList();
@@ -243,6 +255,8 @@ class AddressField {
   final TextEditingController postcode;
   final TextEditingController country;
   final FocusNode streetFocus;
+  final ValueNotifier<DateTime?> start;
+  final ValueNotifier<DateTime?> end;
 
   AddressField({
     required String label,
@@ -251,13 +265,17 @@ class AddressField {
     required String state,
     required String postcode,
     required String country,
+    DateTime? start,
+    DateTime? end,
   })  : label = TextEditingController(text: label),
         street = TextEditingController(text: street),
         city = TextEditingController(text: city),
         state = TextEditingController(text: state),
         postcode = TextEditingController(text: postcode),
         country = TextEditingController(text: country),
-        streetFocus = FocusNode();
+        streetFocus = FocusNode(),
+        start = ValueNotifier(start),
+        end = ValueNotifier(end);
 
   factory AddressField.from(ContactAddress a) => AddressField(
         label: a.label,
@@ -266,6 +284,8 @@ class AddressField {
         state: a.state ?? '',
         postcode: a.postcode ?? '',
         country: a.country ?? '',
+        start: a.start,
+        end: a.end,
       );
 
   factory AddressField.empty() => AddressField(
@@ -282,6 +302,8 @@ class AddressField {
       c.dispose();
     }
     streetFocus.dispose();
+    start.dispose();
+    end.dispose();
   }
 }
 
@@ -303,6 +325,8 @@ extension AddressFieldListX on List<AddressField> {
                 a.postcode.text.trim().isEmpty ? null : a.postcode.text.trim(),
             country:
                 a.country.text.trim().isEmpty ? null : a.country.text.trim(),
+            start: a.start.value,
+            end: a.end.value,
           ),
         )
         .toList();
@@ -429,6 +453,8 @@ class AddressEditor extends StatelessWidget {
               ),
             ],
           ),
+          const Gap(8),
+          DateRangeFields(start: field.start, end: field.end),
         ],
       ),
     );

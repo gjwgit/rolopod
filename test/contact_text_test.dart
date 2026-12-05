@@ -27,7 +27,7 @@ void main() {
         'Virk Horticulture\n'
         'a@b.com (email)\n'
         '+61 4 7066 (mobile)\n'
-        'Birthday: 7/3/1980\n'
+        'Birthday: 7 Mar 1980\n'
         '\nGardens and lawns.',
       );
     });
@@ -41,6 +41,29 @@ void main() {
       );
 
       expect(contactAsText(c), 'Ann\n123');
+    });
+
+    test('lists dated entries most recent first with their dates', () {
+      final c = Contact(
+        bookName: 'Personal',
+        firstName: 'Ann',
+        phones: [
+          ContactField(
+            label: 'home',
+            value: '111',
+            start: DateTime(2010, 1, 1),
+            end: DateTime(2015, 6, 30),
+          ),
+          ContactField(label: '', value: '222', start: DateTime(2016, 2, 3)),
+        ],
+      );
+
+      expect(
+        contactAsText(c),
+        'Ann\n'
+        '222 (Since 3 Feb 2016)\n'
+        '111 (home, 1 Jan 2010 – 30 Jun 2015)',
+      );
     });
   });
 }

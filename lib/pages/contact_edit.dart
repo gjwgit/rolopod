@@ -25,16 +25,17 @@
 
 library;
 
-import 'package:flutter/material.dart';
-
 import 'package:emacs_text_field/emacs_text_field.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:solidui/solidui.dart';
 
 import 'package:rolopod/models/contact.dart';
+import 'package:rolopod/pages/date_range_fields.dart';
 import 'package:rolopod/pages/edit_field_widgets.dart';
 import 'package:rolopod/services/app_provider.dart';
+import 'package:rolopod/utils/field_period.dart';
 
 class ContactEdit extends StatefulWidget {
   final Contact contact;
@@ -97,15 +98,15 @@ class _ContactEditState extends State<ContactEdit> with UnsavedChangesMixin {
     _children =
         c.children.map((ch) => TextEditingController(text: ch)).toList();
 
-    _emails = c.emails.map(LabeledField.from).toList();
+    _emails = byRecency(c.emails).map(LabeledField.from).toList();
     if (_emails.isEmpty) _emails.add(LabeledField.empty('email'));
 
-    _phones = c.phones.map(LabeledField.from).toList();
+    _phones = byRecency(c.phones).map(LabeledField.from).toList();
     if (_phones.isEmpty) _phones.add(LabeledField.empty('mobile'));
 
-    _urls = c.urls.map(LabeledField.from).toList();
+    _urls = byRecency(c.urls).map(LabeledField.from).toList();
 
-    _addresses = c.addresses.map(AddressField.from).toList();
+    _addresses = byRecency(c.addresses).map(AddressField.from).toList();
 
     _tags = c.tags.map((t) => TextEditingController(text: t)).toList();
     _childFocusNodes = List.generate(_children.length, (_) => FocusNode());
@@ -115,6 +116,16 @@ class _ContactEditState extends State<ContactEdit> with UnsavedChangesMixin {
     // items) call _markDirty() directly from their handlers.
     for (final ctrl in _allTextControllers) {
       ctrl.addListener(_markDirty);
+    }
+
+    // 20261206 gjw The From/To dates are not text controllers, so attach
+    // change detection to them separately.
+
+    for (final date in [
+      for (final f in [..._emails, ..._phones, ..._urls]) ...[f.start, f.end],
+      for (final a in _addresses) ...[a.start, a.end],
+    ]) {
+      date.addListener(_markDirty);
     }
   }
 
@@ -154,6 +165,8 @@ class _ContactEditState extends State<ContactEdit> with UnsavedChangesMixin {
   void _attachLabeled(LabeledField f) {
     f.label.addListener(_markDirty);
     f.value.addListener(_markDirty);
+    f.start.addListener(_markDirty);
+    f.end.addListener(_markDirty);
     _markDirty();
   }
 
@@ -166,6 +179,8 @@ class _ContactEditState extends State<ContactEdit> with UnsavedChangesMixin {
       f.state,
       f.postcode,
       f.country,
+      f.start,
+      f.end,
     ]) {
       c.addListener(_markDirty);
     }
@@ -329,14 +344,6 @@ class _ContactEditState extends State<ContactEdit> with UnsavedChangesMixin {
   }
 
   // ── Updated-at picker (date + time) ───────────────────────────────────────
-
-  String _formatTimestamp(DateTime dt) {
-    final d = '${dt.day}/${dt.month}/${dt.year}';
-    final h = dt.hour.toString().padLeft(2, '0');
-    final m = dt.minute.toString().padLeft(2, '0');
-
-    return '$d $h:$m';
-  }
 
   Future<void> _pickUpdatedAt() async {
     final now = DateTime.now();
@@ -556,7 +563,7 @@ class _ContactEditState extends State<ContactEdit> with UnsavedChangesMixin {
                         ),
                         child: Text(
                           _birthday != null
-                              ? '${_birthday!.day}/${_birthday!.month}/${_birthday!.year}'
+                              ? formatDay(_birthday!)
                               : 'Select date',
                           style: TextStyle(
                             color: _birthday != null
@@ -740,7 +747,7 @@ class _ContactEditState extends State<ContactEdit> with UnsavedChangesMixin {
                         ),
                         child: Text(
                           _updatedAt != null
-                              ? _formatTimestamp(_updatedAt!)
+                              ? formatTimestamp(_updatedAt!)
                               : 'Set on save',
                           style: TextStyle(
                             color: _updatedAt != null
@@ -811,36 +818,51 @@ class _ContactEditState extends State<ContactEdit> with UnsavedChangesMixin {
               (e) => Padding(
                 key: ObjectKey(e.value),
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Column(
                   children: [
-                    // Label — autocomplete with standard suggestions.
-                    SizedBox(
-                      width: 110,
-                      child: LabelAutocomplete(
-                        controller: e.value.label,
-                        options: labelOptions,
-                      ),
-                    ),
-                    const Gap(8),
-                    // Value field
-                    Expanded(
-                      child: TextField(
-                        controller: e.value.value,
-                        focusNode: e.value.valueFocus,
-                        keyboardType: keyboard,
-                        decoration: InputDecoration(
-                          hintText: valuePlaceholder,
-                          border: const OutlineInputBorder(),
-                          isDense: true,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Label — autocomplete with standard suggestions.
+                        SizedBox(
+                          width: 110,
+                          child: LabelAutocomplete(
+                            controller: e.value.label,
+                            options: labelOptions,
+                          ),
                         ),
-                      ),
+                        const Gap(8),
+                        // Value field
+                        Expanded(
+                          child: TextField(
+                            controller: e.value.value,
+                            focusNode: e.value.valueFocus,
+                            keyboardType: keyboard,
+                            decoration: InputDecoration(
+                              hintText: valuePlaceholder,
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        // Remove button
+                        IconButton(
+                          icon: const Icon(Icons.remove_circle_outline),
+                          color: cs.error,
+                          onPressed: () => onRemove(e.key),
+                        ),
+                      ],
                     ),
-                    // Remove button
-                    IconButton(
-                      icon: const Icon(Icons.remove_circle_outline),
-                      color: cs.error,
-                      onPressed: () => onRemove(e.key),
+
+                    // 20261206 gjw Optional From/To dates, aligned under the
+                    // value field.
+
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(118, 8, 48, 0),
+                      child: DateRangeFields(
+                        start: e.value.start,
+                        end: e.value.end,
+                      ),
                     ),
                   ],
                 ),

@@ -25,11 +25,11 @@
 
 library;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:gap/gap.dart';
 import 'package:markdown_tooltip/markdown_tooltip.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:solidui/solidui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -38,6 +38,7 @@ import 'package:rolopod/models/contact.dart';
 import 'package:rolopod/pages/contact_detail.dart';
 import 'package:rolopod/services/app_provider.dart';
 import 'package:rolopod/services/view_prefs.dart';
+import 'package:rolopod/utils/field_period.dart';
 
 // ── Contact field section ─────────────────────────────────────────────────────
 
@@ -104,6 +105,7 @@ class DetailSection extends StatelessWidget {
                             ),
                           ),
                         ),
+                        _period(f.start, f.end, cs),
                         if (f.label.isNotEmpty)
                           Text(
                             f.label,
@@ -123,6 +125,20 @@ class DetailSection extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The From/To dates of an entry in small text, or nothing when
+/// neither is set.
+
+Widget _period(DateTime? start, DateTime? end, ColorScheme cs) {
+  final text = periodText(start, end);
+  if (text == null) return const SizedBox.shrink();
+
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child:
+        Text(text, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 11)),
+  );
 }
 
 // ── Address section ───────────────────────────────────────────────────────────
@@ -158,7 +174,10 @@ class DetailAddressSection extends StatelessWidget {
               ),
               const Gap(2),
               ...addresses.map(
-                (a) => _AddressRow(address: a.summary),
+                (a) => _AddressRow(
+                  address: a.summary,
+                  period: _period(a.start, a.end, cs),
+                ),
               ),
             ],
           ),
@@ -173,8 +192,9 @@ class DetailAddressSection extends StatelessWidget {
 
 class _AddressRow extends StatelessWidget {
   final String address;
+  final Widget period;
 
-  const _AddressRow({required this.address});
+  const _AddressRow({required this.address, required this.period});
 
   @override
   Widget build(BuildContext context) {
@@ -212,6 +232,7 @@ class _AddressRow extends StatelessWidget {
               ),
             ),
           ),
+          period,
           const Gap(4),
           MarkdownTooltip(
             message: '**Copy Address**\n\n'

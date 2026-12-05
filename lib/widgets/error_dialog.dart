@@ -25,7 +25,7 @@
 
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // 20260921 gjw Errors get a modal dialog rather than a SnackBar: a bar that
 // slides away on its own is too easy to miss, and a failure the user has not

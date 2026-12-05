@@ -25,12 +25,12 @@
 
 library;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:gap/gap.dart';
 import 'package:markdown_tooltip/markdown_tooltip.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:solidui/solidui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -41,6 +41,7 @@ import 'package:rolopod/pages/detail_widgets.dart';
 import 'package:rolopod/screens/contacts_pdf.dart';
 import 'package:rolopod/services/app_provider.dart';
 import 'package:rolopod/utils/contact_text.dart';
+import 'package:rolopod/utils/field_period.dart';
 
 class ContactDetail extends StatefulWidget {
   final Contact contact;
@@ -192,7 +193,7 @@ paste into an email, message or another app.
                       DetailSection(
                         icon: Icons.email_outlined,
                         label: 'Email',
-                        fields: contact.emails,
+                        fields: byRecency(contact.emails),
                       ),
                       const Gap(12),
                     ],
@@ -200,7 +201,7 @@ paste into an email, message or another app.
                       DetailSection(
                         icon: Icons.phone_outlined,
                         label: 'Phone',
-                        fields: contact.phones,
+                        fields: byRecency(contact.phones),
                         onFieldTap: (number) {
                           final digits =
                               number.replaceAll(RegExp(r'[^\d+]'), '');
@@ -210,14 +211,16 @@ paste into an email, message or another app.
                       const Gap(12),
                     ],
                     if (contact.addresses.isNotEmpty) ...[
-                      DetailAddressSection(addresses: contact.addresses),
+                      DetailAddressSection(
+                        addresses: byRecency(contact.addresses),
+                      ),
                       const Gap(12),
                     ],
                     if (contact.urls.isNotEmpty) ...[
                       DetailSection(
                         icon: Icons.link,
                         label: 'Web',
-                        fields: contact.urls,
+                        fields: byRecency(contact.urls),
                       ),
                       const Gap(12),
                     ],
@@ -225,9 +228,7 @@ paste into an email, message or another app.
                       DetailInfoRow(
                         icon: Icons.cake_outlined,
                         label: 'Birthday',
-                        value: '${contact.birthday!.day}/'
-                            '${contact.birthday!.month}/'
-                            '${contact.birthday!.year}',
+                        value: formatDay(contact.birthday!),
                         cs: cs,
                       ),
                       const Gap(12),
@@ -369,7 +370,7 @@ paste into an email, message or another app.
                       DetailInfoRow(
                         icon: Icons.update,
                         label: 'Last updated',
-                        value: _formatTimestamp(contact.updatedAt!),
+                        value: formatTimestamp(contact.updatedAt!),
                         cs: cs,
                       ),
                     ],
@@ -426,14 +427,6 @@ paste into an email, message or another app.
     await Clipboard.setData(ClipboardData(text: contactAsText(_contact)));
     if (!context.mounted) return;
     showPositiveSnackBar(context, 'Copied ${_contact.name} to the clipboard.');
-  }
-
-  String _formatTimestamp(DateTime dt) {
-    final d = '${dt.day}/${dt.month}/${dt.year}';
-    final h = dt.hour.toString().padLeft(2, '0');
-    final m = dt.minute.toString().padLeft(2, '0');
-
-    return '$d $h:$m';
   }
 
   void _confirmDelete(BuildContext context) {

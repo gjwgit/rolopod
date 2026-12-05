@@ -23,8 +23,8 @@
 
 library;
 
-import 'package:flutter/material.dart';
-
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:rolopod/models/contact.dart';
@@ -291,18 +291,7 @@ class _BirthdayCalendarScreenState extends State<BirthdayCalendarScreen> {
     return 'Turning $turning';
   }
 
-  String _monthName(int m) => const [
-        'January',
-        'February',
-        'March',
-        'April',
-        'May',
-        'June',
-        'July',
-        'August',
-        'September',
-        'October',
-        'November',
-        'December',
-      ][m - 1];
+  /// The short name of month [m], e.g. Mar, matching dates elsewhere.
+
+  String _monthName(int m) => DateFormat.MMM().format(DateTime(2000, m));
 }

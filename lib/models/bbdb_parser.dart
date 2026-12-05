@@ -27,6 +27,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 
+import 'package:rolopod/models/bbdb_dates.dart';
 import 'package:rolopod/models/contact.dart';
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -121,6 +122,8 @@ String toBbdb(List<Contact> contacts) {
     if (c.notes != null && c.notes!.isNotEmpty) {
       xfields.add('(notes . ${_bStr(c.notes)})');
     }
+    final dates = bbdbDates(c);
+    if (dates != null) xfields.add('($bbdbDatesKey . ${_bStr(dates)})');
     final xfieldsStr = xfields.isEmpty ? 'nil' : '(${xfields.join(' ')})';
 
     final created = _bStr(c.createdAt?.toIso8601String());
@@ -180,6 +183,7 @@ Contact? _parseBbdbRecord(String line, {required String bookName}) {
 
   // [8] xfields alist
   String? url;
+  String? dates;
   DateTime? birthday;
 
   if (items.length > 8 && items[8] is _ListToken) {
@@ -190,6 +194,8 @@ Contact? _parseBbdbRecord(String line, {required String bookName}) {
             url = entry.value;
           case 'birthday':
             birthday = _parseDate(entry.value);
+          case bbdbDatesKey:
+            dates = entry.value;
           default:
             break;
         }
@@ -206,7 +212,7 @@ Contact? _parseBbdbRecord(String line, {required String bookName}) {
 
   if (firstName == null && lastName == null && emails.isEmpty) return null;
 
-  return Contact(
+  final contact = Contact(
     id: uuid,
     bookName: bookName,
     firstName: firstName,
@@ -220,6 +226,8 @@ Contact? _parseBbdbRecord(String line, {required String bookName}) {
     createdAt: createdAt ?? DateTime.now(),
     updatedAt: updatedAt ?? DateTime.now(),
   );
+
+  return dates == null ? contact : withBbdbDates(contact, dates);
 }
 
 // ── Phone parser ──────────────────────────────────────────────────────────────

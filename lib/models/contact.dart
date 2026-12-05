@@ -231,32 +231,63 @@ class Contact {
       );
 }
 
+/// An entry that may record when it came into and went out of use.
+abstract interface class Dated {
+  DateTime? get start;
+  DateTime? get end;
+}
+
 /// A labelled string field (e.g. "work" email, "mobile" phone).
-class ContactField {
+class ContactField implements Dated {
   final String label;
   final String value;
+
+  /// When the field came into use and stopped being used, both optional.
+  @override
+  final DateTime? start;
+  @override
+  final DateTime? end;
 
   const ContactField({
     required this.label,
     required this.value,
+    this.start,
+    this.end,
   });
 
-  Map<String, dynamic> toJson() => {'label': label, 'value': value};
+  Map<String, dynamic> toJson() => {
+        'label': label,
+        'value': value,
+        if (start != null) 'start': start!.toIso8601String(),
+        if (end != null) 'end': end!.toIso8601String(),
+      };
 
   factory ContactField.fromJson(Map<String, dynamic> j) => ContactField(
         label: j['label'] as String? ?? '',
         value: j['value'] as String? ?? '',
+        start: _date(j['start']),
+        end: _date(j['end']),
       );
 }
 
+/// Parse an optional ISO 8601 date from JSON.
+
+DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
+
 /// A structured postal address.
-class ContactAddress {
+class ContactAddress implements Dated {
   final String label;
   final String? street;
   final String? city;
   final String? state;
   final String? postcode;
   final String? country;
+
+  /// When the contact moved in and moved out, both optional.
+  @override
+  final DateTime? start;
+  @override
+  final DateTime? end;
 
   const ContactAddress({
     required this.label,
@@ -265,6 +296,8 @@ class ContactAddress {
     this.state,
     this.postcode,
     this.country,
+    this.start,
+    this.end,
   });
 
   /// Single-line summary for display.
@@ -282,6 +315,8 @@ class ContactAddress {
         'state': state,
         'postcode': postcode,
         'country': country,
+        if (start != null) 'start': start!.toIso8601String(),
+        if (end != null) 'end': end!.toIso8601String(),
       };
 
   factory ContactAddress.fromJson(Map<String, dynamic> j) => ContactAddress(
@@ -291,5 +326,7 @@ class ContactAddress {
         state: j['state'] as String?,
         postcode: j['postcode'] as String?,
         country: j['country'] as String?,
+        start: _date(j['start']),
+        end: _date(j['end']),
       );
 }

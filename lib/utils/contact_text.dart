@@ -26,24 +26,32 @@
 library;
 
 import 'package:rolopod/models/contact.dart';
+import 'package:rolopod/utils/field_period.dart';
 
 /// The details of contact [c] as plain text, one item per line, suitable for
 /// pasting into an email, message or another app. Empty fields are omitted.
+/// Emails, phones, addresses and URLs are listed most recent first, as on the
+/// contact card, with any From/To dates alongside the label.
 
 String contactAsText(Contact c) {
-  String labelled(String label, String value) =>
-      label.isEmpty ? value : '$value ($label)';
+  String labelled(String label, String value, Dated d) {
+    final notes = [label, periodText(d.start, d.end) ?? '']
+        .where((n) => n.isNotEmpty)
+        .join(', ');
+
+    return notes.isEmpty ? value : '$value ($notes)';
+  }
 
   final b = c.birthday;
 
   return [
     c.name,
     [c.jobTitle, c.organisation].whereType<String>().join(', '),
-    for (final e in c.emails) labelled(e.label, e.value),
-    for (final p in c.phones) labelled(p.label, p.value),
-    for (final a in c.addresses) labelled(a.label, a.summary),
-    for (final u in c.urls) labelled(u.label, u.value),
-    if (b != null) 'Birthday: ${b.day}/${b.month}/${b.year}',
+    for (final e in byRecency(c.emails)) labelled(e.label, e.value, e),
+    for (final p in byRecency(c.phones)) labelled(p.label, p.value, p),
+    for (final a in byRecency(c.addresses)) labelled(a.label, a.summary, a),
+    for (final u in byRecency(c.urls)) labelled(u.label, u.value, u),
+    if (b != null) 'Birthday: ${formatDay(b)}',
     if (c.notes != null && c.notes!.trim().isNotEmpty) '\n${c.notes!.trim()}',
   ].where((line) => line.trim().isNotEmpty).join('\n');
 }

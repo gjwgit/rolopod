@@ -23,6 +23,7 @@ Code](https://claude.com/product/claude-code).
 
 ## 1.3 Dated contact details
 
++ Updated to material_ui with solidui 2.0.0 [1.3.1 20261206 gjw]
 + Dated contact details listed newest first, Wayland fix [1.3.0 20261206 gjw]
 
 ## 1.2 Migrate to using Copier for Templates

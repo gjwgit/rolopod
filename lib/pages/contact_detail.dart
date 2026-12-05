@@ -349,9 +349,13 @@ paste into an email, message or another app.
                                 const Gap(4),
                                 MarkdownBody(
                                   data: contact.notes!,
-                                  styleSheet: MarkdownStyleSheet.fromTheme(
-                                    Theme.of(context),
-                                  ).copyWith(
+                                  // 20261206 gjw Only the paragraph style is
+                                  // set: MarkdownBody merges it over its own
+                                  // theme defaults, and fromTheme takes
+                                  // flutter/material's ThemeData, not
+                                  // material_ui's.
+
+                                  styleSheet: MarkdownStyleSheet(
                                     p: Theme.of(context)
                                         .textTheme
                                         .bodyMedium

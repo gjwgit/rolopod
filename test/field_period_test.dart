@@ -120,7 +120,7 @@ void main() {
       urls: [
         ContactField(
           label: 'url',
-          value: 'https://x.au',
+          value: 'https://example.com',
           start: DateTime(2021),
         ),
       ],

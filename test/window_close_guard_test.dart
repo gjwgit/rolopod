@@ -120,11 +120,18 @@ void main() {
         matching: find.text('Save'),
       ),
     );
-    await tester.pumpAndSettle();
 
-    // The Pod write is still in flight, so the guard must NOT have resolved.
+    // 20261206 gjw The Save spinner animates for as long as the write is held
+    // open, so pump past the dialog's exit rather than waiting to settle.
+
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    // The Pod write is still in flight, so the guard must NOT have resolved,
+    // and the Save button shows the busy spinner.
     expect(resolved, isFalse);
     expect(provider.written, isFalse);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
     podWrite.complete();
     await tester.pumpAndSettle();

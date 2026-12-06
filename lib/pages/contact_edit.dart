@@ -80,6 +80,10 @@ class _ContactEditState extends State<ContactEdit> with UnsavedChangesMixin {
   /// enabled state of the Save button.
   bool _dirty = false;
 
+  /// Whether a save is in progress. Shows a spinner on the Save button and
+  /// disables it so a second tap cannot start an overlapping write.
+  bool _saving = false;
+
   @override
   void initState() {
     super.initState();
@@ -268,9 +272,15 @@ class _ContactEditState extends State<ContactEdit> with UnsavedChangesMixin {
       updatedAt: _updatedAtEdited ? _updatedAt : DateTime.now(),
     );
     final provider = context.read<AppProvider>();
-    await provider.upsertContact(updated);
-    // Persist to the pod, awaited so a window close cannot cut the write off.
-    final error = await provider.saveBookToPod(updated.bookName);
+    setState(() => _saving = true);
+    final String? error;
+    try {
+      await provider.upsertContact(updated);
+      // Persist to the pod, awaited so a window close cannot cut the write off.
+      error = await provider.saveBookToPod(updated.bookName);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
     if (error != null) {
       // Leave _dirty set: nothing reached the Pod, so the close prompt must
       // still fire rather than letting the contact be lost silently.
@@ -787,8 +797,18 @@ class _ContactEditState extends State<ContactEdit> with UnsavedChangesMixin {
                   ),
                   const Gap(8),
                   FilledButton(
-                    onPressed: _dirty ? () => _save(context) : null,
-                    child: const Text('Save'),
+                    onPressed: _dirty && !_saving ? () => _save(context) : null,
+
+                    // 20261206 gjw Spin in place of the label while the Pod
+                    // write runs, so it is clear the save (and any window
+                    // close waiting on it) is still in progress. As diarypod.
+
+                    child: _saving
+                        ? const SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Save'),
                   ),
                 ],
               ),

@@ -1094,10 +1094,10 @@ packages:
     dependency: "direct main"
     description:
       name: solidui
-      sha256: d9292f7da9180036bd8011ed67c47e999546f6bd1046d504aa061d2343447eaa
+      sha256: "8d31653c29b482e0d8ef1511487e3ba30b4ae1d249f6a315f5943cfead77153a"
       url: "https://pub.dev"
     source: hosted
-    version: "2.0.1"
+    version: "2.0.2"
   source_span:
     dependency: transitive
     description:

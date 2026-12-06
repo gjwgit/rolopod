@@ -28,7 +28,7 @@ dependencies:
   provider: ^6.1.5
   shared_preferences: ^2.3.0
   solidpod: ^2.0.0
-  solidui: ^2.0.0
+  solidui: ^2.0.2
   url_launcher: any
   uuid: any
   window_manager: ^0.5.1

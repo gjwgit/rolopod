@@ -1,7 +1,7 @@
 # Changes here will be overwritten by Copier. Change a value with
 # `copier update --data key=value` or by editing it here and running
 # `copier update`.
-_commit: v0.8.7
+_commit: v0.8.14
 _src_path: gh:gjwgit/fluttertmpl
 kind: app
 android: true
@@ -25,7 +25,7 @@ build: {}
 deb:
   section: utils
 snap: {}
-flatpak:
+flatpak: null
 windows:
   appid: 8170BD82-02ED-4B6D-A0BD-C0D50408B698
 install:

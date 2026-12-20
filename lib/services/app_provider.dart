@@ -33,8 +33,10 @@ import 'package:rolopod/constants/app.dart';
 import 'package:rolopod/models/address_book.dart';
 import 'package:rolopod/models/contact.dart';
 import 'package:rolopod/models/duplicate_detector.dart';
+import 'package:rolopod/services/local_store.dart';
 import 'package:rolopod/services/pod_service.dart';
 import 'package:rolopod/services/shared_books.dart';
+import 'package:rolopod/utils/merge_local_books.dart';
 import 'package:rolopod/utils/retag.dart';
 
 enum AppState { idle, loading, loaded, error }
@@ -50,6 +52,12 @@ class AppProvider extends ChangeNotifier {
   // Startup progress, so the UI can show phase-aware busy feedback while the
   // Pod is unlocked (security key) and the address books are loaded.
   StartupPhase _startupPhase = StartupPhase.idle;
+
+  // 20261221 gjw Where the books live: on this device until a Pod login,
+  // then on the Pod. Set by AppScaffold once the login and security key are
+  // settled, so nothing is read from or written to a Pod we cannot decrypt.
+
+  bool _onPod = false;
 
   /// All address books (owned + shared with me).
   final List<AddressBook> _books = [];
@@ -87,6 +95,12 @@ class AppProvider extends ChangeNotifier {
       _books.any((b) => b.name == bookName && b.isSharedWithMe);
 
   StartupPhase get startupPhase => _startupPhase;
+
+  /// True when books are read from and written to the Pod, false while they
+  /// are kept on this device ([LocalStore]).
+  bool get onPod => _onPod;
+
+  void setOnPod(bool onPod) => _onPod = onPod;
 
   /// True while unlocking the Pod or loading data at startup.
   bool get isStartingUp =>
@@ -201,7 +215,7 @@ class AppProvider extends ChangeNotifier {
     // never loaded, or state was reset), pull it from the Pod first so we are
     // appending to the full list rather than starting a new one-entry list
     // that would later overwrite everything on the Pod.
-    if ((_contactsByBook[contact.bookName] ?? const []).isEmpty) {
+    if (_onPod && (_contactsByBook[contact.bookName] ?? const []).isEmpty) {
       try {
         final json = await PodService.loadBook(contact.bookName);
         if (json != null) {
@@ -328,6 +342,16 @@ class AppProvider extends ChangeNotifier {
     if (isReadOnly(bookName)) {
       return '"$bookName" is shared with you and is read-only.';
     }
+
+    // 20261221 gjw Off the Pod every book goes to the device at once, so a
+    // new empty book is kept too. LocalStore logs rather than throws.
+
+    if (!_onPod) {
+      await LocalStore.save({
+        for (final b in ownBooks) b.name: _contactsByBook[b.name] ?? [],
+      });
+      return null;
+    }
     final json = serialiseBook(bookName);
     final error = await PodService.saveBook(bookName, json);
     if (error != null) {
@@ -338,8 +362,35 @@ class AppProvider extends ChangeNotifier {
     return error;
   }
 
-  /// Load all address books listed on the pod into memory.
+  /// The user's own book [name] as already listed (keeping its visibility),
+  /// or a new one.
+  AddressBook _ownBook(String name) =>
+      ownBooks.where((b) => b.name == name).firstOrNull ??
+      AddressBook(
+        name: name,
+        podPath: '$podBooksPath/$name.ttl',
+        ownerWebId: '',
+      );
+
+  /// Load the books from wherever they live ([onPod]). Off the Pod they come
+  /// from this device. On the Pod, books kept on the device before the login
+  /// are merged in and saved, then cleared from the device: see [_mergeLocal].
   Future<void> loadAllBooksFromPod() async {
+    if (!_onPod) {
+      final local = await LocalStore.load();
+      final names = {...local.keys, defaultBookName}.toList()..sort();
+      final books = names.map(_ownBook).toList();
+      _books
+        ..clear()
+        ..addAll(books);
+      _contactsByBook
+        ..clear()
+        ..addAll(local);
+      _state = AppState.loaded;
+      notifyListeners();
+      return;
+    }
+
     // Remember the books we already knew about so a stale or incomplete
     // index.ttl on the Pod cannot make existing books disappear mid-session.
     // Shared books are reloaded from their owners below, not from here.
@@ -353,8 +404,18 @@ class AppProvider extends ChangeNotifier {
     try {
       final bookNames = await PodService.listBooks();
 
+      // 20261221 gjw Only a Pod that answered for the index and every book
+      // takes the device books. A failed read leaves them on the device for
+      // the next load, rather than saving them over data that was not seen.
+
+      var podReadOk = bookNames != null;
+
       // Merge the index with any books we already had loaded, plus Personal.
-      final nameSet = <String>{...bookNames, ...knownNames, defaultBookName};
+      final nameSet = <String>{
+        ...?bookNames,
+        ...knownNames,
+        defaultBookName,
+      };
       final orderedNames = nameSet.toList()..sort();
 
       // Load everything into a temporary map first. We only replace the live
@@ -365,16 +426,9 @@ class AppProvider extends ChangeNotifier {
       final loadedBooks = <AddressBook>[];
 
       for (final name in orderedNames) {
+        // Preserve the existing book (and its visibility) if we have it.
         loadedBooks.add(
-          // Preserve the existing book (and its visibility) if we have it.
-          _books.firstWhere(
-            (b) => b.name == name,
-            orElse: () => AddressBook(
-              name: name,
-              podPath: 'rolopod/data/$name.ttl',
-              ownerWebId: '',
-            ),
-          )..sharedWith = await PodService.bookRecipients(name),
+          _ownBook(name)..sharedWith = await PodService.bookRecipients(name),
         );
         final json = await PodService.loadBook(name);
         if (json != null) {
@@ -384,15 +438,19 @@ class AppProvider extends ChangeNotifier {
                 .map((j) => Contact.fromJson(j as Map<String, dynamic>))
                 .toList();
           } catch (e, st) {
+            podReadOk = false;
             debugPrint('[AppProvider] parse error for "$name": $e\n$st');
             // Keep any previously held contacts for this book on parse error.
             if (_contactsByBook[name] != null) {
               loaded[name] = List<Contact>.from(_contactsByBook[name]!);
             }
           }
-        } else if (_contactsByBook[name] != null) {
+        } else {
           // No data returned (e.g. transient miss) — keep what we had.
-          loaded[name] = List<Contact>.from(_contactsByBook[name]!);
+          podReadOk = false;
+          if (_contactsByBook[name] != null) {
+            loaded[name] = List<Contact>.from(_contactsByBook[name]!);
+          }
         }
       }
 
@@ -423,6 +481,7 @@ class AppProvider extends ChangeNotifier {
         );
       }
 
+      if (podReadOk) await _mergeLocal();
       _state = AppState.loaded;
     } catch (e, st) {
       debugPrint('[AppProvider] loadAllBooksFromPod error: $e\n$st');
@@ -431,6 +490,26 @@ class AppProvider extends ChangeNotifier {
     }
 
     notifyListeners();
+  }
+
+  /// Add the books kept on this device to those just loaded from the Pod,
+  /// save the books that changed, and clear the device copy, but only once
+  /// every save has succeeded.
+  Future<void> _mergeLocal() async {
+    final local = await LocalStore.load();
+
+    // A device book whose name matches a shared book stays on the device:
+    // merging it would make it read-only.
+
+    if (local.keys.any(isReadOnly)) return;
+    final changed = mergeLocalBooks(_contactsByBook, local);
+    for (final name in changed) {
+      if (!_books.any((b) => b.name == name)) _books.add(_ownBook(name));
+    }
+    for (final name in changed) {
+      if (await saveBookToPod(name) != null) return;
+    }
+    await LocalStore.clear();
   }
 
   /// A stable content signature of all in-memory contacts across every book,
@@ -499,21 +578,6 @@ class AppProvider extends ChangeNotifier {
   String serialiseBook(String bookName) {
     final contacts = _contactsByBook[bookName] ?? [];
     return jsonEncode(contacts.map((c) => c.toJson()).toList());
-  }
-
-  /// Load contacts from JSON string into [bookName].
-  void deserialiseBook(String bookName, String json) {
-    try {
-      final list = jsonDecode(json) as List;
-      _contactsByBook[bookName] =
-          list.map((j) => Contact.fromJson(j as Map<String, dynamic>)).toList();
-      notifyListeners();
-    } catch (e, st) {
-      debugPrint('[AppProvider] deserialise error: $e\n$st');
-      _errorMessage = 'Failed to load address book: $e';
-      _state = AppState.error;
-      notifyListeners();
-    }
   }
 
   // ── Search helper ──────────────────────────────────────────────────────────

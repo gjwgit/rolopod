@@ -171,6 +171,7 @@ class _BookTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final onPod = context.watch<AppProvider>().onPod;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -193,17 +194,26 @@ class _BookTile extends StatelessWidget {
         trailing: book.isSharedWithMe
             ? null
             : MarkdownTooltip(
-                message: '''
+                message: onPod
+                    ? '''
 
 **Share**
 
 Share this address book with other Pod owners by their WebID. They see
 it, read-only, in their own RoloPod.
 
+'''
+                    : '''
+
+**Share**
+
+Your contacts are on this device. Log in to your Pod, from the status bar,
+to move them there, and then you can share them with other Pod owners.
+
 ''',
                 child: IconButton(
                   icon: const Icon(Icons.share_outlined),
-                  onPressed: () => _manageSharing(context, book),
+                  onPressed: onPod ? () => _manageSharing(context, book) : null,
                 ),
               ),
       ),

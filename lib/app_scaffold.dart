@@ -27,6 +27,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:solidpod/solidpod.dart';
 import 'package:solidui/solidui.dart';
 
 import 'package:rolopod/constants/app.dart';
@@ -61,10 +62,23 @@ class _AppScaffoldState extends State<AppScaffold> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _initKeys());
   }
 
+  // 20261221 gjw Runs again each time the app is pushed over the login page,
+  // so a login (or logout) from within the app lands here too. Logged out,
+  // or with the security key declined, the books live on this device; with a
+  // key in hand they live on the Pod, and the load merges the device books in.
+
   Future<void> _initKeys() async {
     final provider = context.read<AppProvider>();
     provider.setStartupPhase(StartupPhase.unlocking);
     try {
+      var loggedIn = false;
+      try {
+        loggedIn = await isUserLoggedIn();
+      } on Object catch (e) {
+        debugPrint('[AppScaffold] login state unknown, using device: $e');
+      }
+      if (!mounted) return;
+
       // Prompt for the security key if not already cached.
       // This shows the key entry popup on all platforms including Android.
       // 20261002 gjw Cancel on the security key prompt is not an error, and
@@ -77,16 +91,18 @@ class _AppScaffoldState extends State<AppScaffold> {
       // to decrypt it — "You must first set the security key!", once per
       // file.
       //
-      // Returning here leaves the user in the app with the prompt dismissed,
-      // which is what Cancel should mean. The key can still be entered from
-      // the status bar.
+      // 20261221 gjw Cancel leaves the user in the app with the prompt
+      // dismissed, which is what Cancel should mean, and the books are then
+      // loaded from this device instead of the Pod. The key can still be
+      // entered from the status bar, which moves them to the Pod.
 
-      final hasKey = await getKeyFromUserIfRequired(context, widget);
+      final hasKey =
+          loggedIn && await getKeyFromUserIfRequired(context, widget);
       if (!mounted) return;
       setState(() => _isKeySaved = hasKey);
-      if (!hasKey) return;
 
-      // Key is now available — safe to read encrypted pod files.
+      // With the key the Pod's encrypted files can be read.
+      provider.setOnPod(hasKey);
       provider.setStartupPhase(StartupPhase.loading);
       await provider.loadAllBooksFromPod();
     } catch (e, st) {
@@ -228,8 +244,15 @@ class _AppScaffoldState extends State<AppScaffold> {
             final wasKeySaved = _isKeySaved;
             setState(() => _isKeySaved = hasKey);
             if (hasKey && !wasKeySaved) {
-              // Key was re-entered after being forgotten — reload.
-              context.read<AppProvider>().loadAllBooksFromPod();
+              // Key was re-entered after being forgotten — reload. A key
+              // entered after being declined at startup moves the books from
+              // the device to the Pod; a key can outlive a logout, so the
+              // login is checked as well.
+              final provider = context.read<AppProvider>();
+              isUserLoggedIn().then((loggedIn) {
+                if (loggedIn) provider.setOnPod(true);
+                provider.loadAllBooksFromPod();
+              });
             }
           },
         ),

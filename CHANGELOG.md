@@ -21,6 +21,10 @@ This app has been pair programmed by [Graham
 Williams](https://togaware.com/Graham.Williams.html) and [Claude
 Code](https://claude.com/product/claude-code).
 
+## 2.1 Use Without a Pod
+
++ Use without a Pod, contacts move to the Pod on first login [2.1.0 20261221 gjw]
+
 ## 2.0 Shared address books
 
 + Show who a book is shared with, fix Shared With Me back [2.0.1 20261220 gjw]

@@ -7,7 +7,8 @@
 // of the merged contact.
 //
 // Runs without a live Pod: PodService.loadBook swallows its failure and
-// returns null, which is enough to exercise the suspension.
+// returns null, which is enough to exercise the suspension. The provider is
+// put on the Pod, as off it (the default) the reload is skipped.
 
 import 'dart:convert';
 
@@ -26,7 +27,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('merging the last two contacts keeps the merged one', () async {
-    final provider = AppProvider();
+    final provider = AppProvider()..setOnPod(true);
     final a = contact('a', 'Jo');
     final b = contact('b', 'Joe');
 
@@ -48,7 +49,7 @@ void main() {
   });
 
   test('merging leaves other contacts in the book untouched', () async {
-    final provider = AppProvider();
+    final provider = AppProvider()..setOnPod(true);
     final a = contact('a', 'Jo');
     final b = contact('b', 'Joe');
     final other = contact('c', 'Pat');

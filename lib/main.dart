@@ -117,7 +117,13 @@ class _RoloPodAppState extends State<RoloPodApp> {
         useMaterial3: true,
       ),
       themeMode: solidThemeNotifier.themeMode,
+      // 20261221 gjw Login is NOT required to start, as for todopod. Contacts
+      // are kept on this device until the user logs in to a Pod, from the
+      // status bar; they are then merged into the Pod. After that a saved
+      // session is restored at start-up, so the Pod is used by default.
+
       home: SolidLogin(
+        skipLogin: true,
         title: 'RoloPod'.toUpperCase().replaceAll(' - ', '\n'),
         image: const AssetImage('assets/images/app_image.jpg'),
         logo: const AssetImage('assets/images/app_icon.png'),

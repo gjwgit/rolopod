@@ -102,7 +102,12 @@ class PodService {
 
   /// Load the contact list for [bookName] from the pod.
   ///
-  /// Returns the raw JSON string, or null if not found / on error.
+  /// Returns the raw JSON string, an empty list (`[]`) when the book is not
+  /// on the pod yet, or null on any other failure.
+  ///
+  /// 20261220 gjw The two are told apart so that contacts kept on the device
+  /// are merged into a Pod that merely has no such book yet, but never
+  /// written over a book that could not be read.
   static Future<String?> loadBook(String bookName) async {
     final filename = _bookFilename(bookName);
     try {
@@ -119,7 +124,7 @@ class PodService {
         '[Pod] $filename not found on pod (no data yet for $bookName)',
         name: 'PodService',
       );
-      return null;
+      return '[]';
     } catch (e, st) {
       debugPrint('[Pod] loadBook error ($bookName): $e\n$st');
       dev.log('[Pod] loadBook error ($bookName): $e\n$st', name: 'PodService');
@@ -183,14 +188,15 @@ class PodService {
     }
   }
 
-  /// Returns the list of address book names stored on the pod.
-  static Future<List<String>> listBooks() async {
+  /// Returns the list of address book names stored on the pod, or null when
+  /// the index could not be read (as distinct from there being none).
+  static Future<List<String>?> listBooks() async {
     try {
       return await _readIndex();
     } catch (e, st) {
       debugPrint('[Pod] listBooks error: $e\n$st');
       dev.log('[Pod] listBooks error: $e\n$st', name: 'PodService');
-      return [];
+      return null;
     }
   }
 

@@ -36,8 +36,8 @@ class AddressBook {
   /// WebID of the pod owner.
   final String ownerWebId;
 
-  /// WebIDs this book is shared with (outgoing shares).
-  final List<String> sharedWith;
+  /// WebIDs this book is shared with (outgoing shares), read from its ACL.
+  List<String> sharedWith;
 
   /// Whether this book was shared with the current user by someone else.
   final bool isSharedWithMe;

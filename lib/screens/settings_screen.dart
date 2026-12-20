@@ -101,8 +101,14 @@ class SettingsScreen extends StatelessWidget {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                  builder: (_) => const SharedResourcesUi(
-                    child: _ReturnPage(),
+                  // 20261220 gjw solidui's default app bar goes back with
+                  // pushAndRemoveUntil, clearing the whole stack and leaving
+                  // the child as the only route, so its Return then popped to
+                  // a black screen. A plain AppBar's back button just pops.
+
+                  builder: (_) => SharedResourcesUi(
+                    customAppBar: AppBar(title: const Text('Shared With Me')),
+                    child: const _ReturnPage(),
                   ),
                 ),
               ),
@@ -180,7 +186,7 @@ class _BookTile extends StatelessWidget {
               : book.sharedWith.isEmpty
                   ? 'Private'
                   : 'Shared with ${book.sharedWith.length} '
-                      'person${book.sharedWith.length == 1 ? '' : 's'}',
+                      '${book.sharedWith.length == 1 ? 'person' : 'people'}',
           style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
         ),
         // Only show sharing actions for books the user owns.
@@ -205,8 +211,9 @@ it, read-only, in their own RoloPod.
   }
 }
 
-void _manageSharing(BuildContext context, AddressBook book) {
-  Navigator.push(
+Future<void> _manageSharing(BuildContext context, AddressBook book) async {
+  final provider = context.read<AppProvider>();
+  await Navigator.push(
     context,
     MaterialPageRoute<void>(
       builder: (_) => GrantPermissionUi(
@@ -215,6 +222,10 @@ void _manageSharing(BuildContext context, AddressBook book) {
       ),
     ),
   );
+
+  // 20261220 gjw Update the subtitle with any shares granted or revoked.
+
+  await provider.refreshSharedWith(book.name);
 }
 
 // ── Simple back-navigation page used as child of solidpod UI widgets ──────────

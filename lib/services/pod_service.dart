@@ -142,6 +142,25 @@ class PodService {
     }
   }
 
+  /// The WebIDs, other than the user's own, that [bookName]'s ACL grants
+  /// access to: who the user has shared the book with.
+  ///
+  /// Returns an empty list when the book has no ACL of its own (never
+  /// shared, or not yet saved) or on error.
+  static Future<List<String>> bookRecipients(String bookName) async {
+    try {
+      final me = await getWebId();
+      final perms = await readPermission(
+        fileName: _bookFilename(bookName),
+        isFile: true,
+      );
+      return perms.keys.map((k) => '$k').where((k) => k != me).toList();
+    } catch (e) {
+      dev.log('[Pod] bookRecipients ($bookName): $e', name: 'PodService');
+      return [];
+    }
+  }
+
   /// Delete [bookName] from the pod and remove it from the index.
   ///
   /// Returns null on success, or an error message on failure.

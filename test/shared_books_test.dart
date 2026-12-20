@@ -11,7 +11,7 @@ import 'package:rolopod/models/contact.dart';
 import 'package:rolopod/services/app_provider.dart';
 import 'package:rolopod/utils/shared_book_name.dart';
 
-const pod = 'https://pods.example.au/alice';
+const pod = 'https://pods.example.org/alice';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

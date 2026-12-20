@@ -23,11 +23,12 @@ Code](https://claude.com/product/claude-code).
 
 ## 2.0 Shared address books
 
++ Show who a book is shared with, fix Shared With Me back [2.0.1 20261220 gjw]
 + Share address books with other Pods, read-only [2.0.0 20261220 gjw]
 
 ## 1.3 Dated contact details
 
-+ Tags page to list, rename and delete tags [1.3.4 20261221 gjw]
++ Tags page to list, rename and delete tags [1.3.4 20261220 gjw]
 + Template v0.8.14, drop the XWayland workaround [1.3.3 20261213 gjw]
 + Busy spinner on Save until the contact is written [1.3.2 20261206 gjw]
 + Updated to material_ui with solidui 2.0.0 [1.3.1 20261206 gjw]

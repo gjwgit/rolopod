@@ -284,6 +284,13 @@ class AppProvider extends ChangeNotifier {
     }
   }
 
+  /// Re-read who [bookName] is shared with, after the user changes it.
+  Future<void> refreshSharedWith(String bookName) async {
+    final book = _books.firstWhere((b) => b.name == bookName);
+    book.sharedWith = await PodService.bookRecipients(bookName);
+    notifyListeners();
+  }
+
   // ── Duplicates ─────────────────────────────────────────────────────────────
 
   /// Find fuzzy-name duplicates across all visible contacts in the user's
@@ -367,7 +374,7 @@ class AppProvider extends ChangeNotifier {
               podPath: 'rolopod/data/$name.ttl',
               ownerWebId: '',
             ),
-          ),
+          )..sharedWith = await PodService.bookRecipients(name),
         );
         final json = await PodService.loadBook(name);
         if (json != null) {

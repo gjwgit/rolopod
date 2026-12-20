@@ -101,14 +101,8 @@ class SettingsScreen extends StatelessWidget {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                  // 20261220 gjw solidui's default app bar goes back with
-                  // pushAndRemoveUntil, clearing the whole stack and leaving
-                  // the child as the only route, so its Return then popped to
-                  // a black screen. A plain AppBar's back button just pops.
-
-                  builder: (_) => SharedResourcesUi(
-                    customAppBar: AppBar(title: const Text('Shared With Me')),
-                    child: const _ReturnPage(),
+                  builder: (_) => const SharedResourcesUi(
+                    child: _ReturnPage(),
                   ),
                 ),
               ),

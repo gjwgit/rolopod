@@ -34,6 +34,7 @@ import 'package:rolopod/models/address_book.dart';
 import 'package:rolopod/models/contact.dart';
 import 'package:rolopod/models/duplicate_detector.dart';
 import 'package:rolopod/services/pod_service.dart';
+import 'package:rolopod/services/shared_books.dart';
 import 'package:rolopod/utils/retag.dart';
 
 enum AppState { idle, loading, loaded, error }
@@ -74,6 +75,16 @@ class AppProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   List<AddressBook> get books => List.unmodifiable(_books);
   String get searchPattern => _searchPattern;
+
+  /// The user's own books: the ones that can be edited, imported into and
+  /// saved. Books shared with the user are read-only.
+  List<AddressBook> get ownBooks =>
+      _books.where((b) => !b.isSharedWithMe).toList();
+
+  /// Whether [bookName] was shared with the user by someone else, and so
+  /// cannot be changed or saved.
+  bool isReadOnly(String bookName) =>
+      _books.any((b) => b.name == bookName && b.isSharedWithMe);
 
   StartupPhase get startupPhase => _startupPhase;
 
@@ -275,9 +286,12 @@ class AppProvider extends ChangeNotifier {
 
   // ── Duplicates ─────────────────────────────────────────────────────────────
 
-  /// Find fuzzy-name duplicates across all visible contacts.
+  /// Find fuzzy-name duplicates across all visible contacts in the user's
+  /// own books. A merge deletes both halves, which a shared book cannot do.
   List<DuplicatePair> scanForDuplicates() {
-    return findDuplicates(visibleContacts);
+    return findDuplicates(
+      visibleContacts.where((c) => !isReadOnly(c.bookName)).toList(),
+    );
   }
 
   /// Merge a duplicate pair — keeps [primary], deletes [secondary].
@@ -301,6 +315,12 @@ class AppProvider extends ChangeNotifier {
   ///
   /// Returns null on success, or an error message on failure.
   Future<String?> saveBookToPod(String bookName) async {
+    // 20261220 gjw A shared book lives in its owner's Pod. Saving it would
+    // write a stray copy into the user's own Pod under the shared name.
+
+    if (isReadOnly(bookName)) {
+      return '"$bookName" is shared with you and is read-only.';
+    }
     final json = serialiseBook(bookName);
     final error = await PodService.saveBook(bookName, json);
     if (error != null) {
@@ -315,7 +335,10 @@ class AppProvider extends ChangeNotifier {
   Future<void> loadAllBooksFromPod() async {
     // Remember the books we already knew about so a stale or incomplete
     // index.ttl on the Pod cannot make existing books disappear mid-session.
-    final knownNames = _books.map((b) => b.name).toSet();
+    // Shared books are reloaded from their owners below, not from here.
+
+    final knownNames =
+        _books.where((b) => !b.isSharedWithMe).map((b) => b.name).toSet();
 
     _state = AppState.loading;
     notifyListeners();
@@ -364,6 +387,16 @@ class AppProvider extends ChangeNotifier {
           // No data returned (e.g. transient miss) — keep what we had.
           loaded[name] = List<Contact>.from(_contactsByBook[name]!);
         }
+      }
+
+      // Books shared with the user, read from their owners' Pods. Keep the
+      // visibility the user chose for any already listed.
+
+      for (final MapEntry(key: book, value: contacts)
+          in (await loadSharedBooks()).entries) {
+        final prior = _books.where((b) => b.name == book.name).firstOrNull;
+        loadedBooks.add(book..isVisible = prior?.isVisible ?? true);
+        loaded[book.name] = contacts;
       }
 
       // Commit the freshly loaded data atomically.

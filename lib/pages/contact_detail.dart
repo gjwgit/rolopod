@@ -83,6 +83,10 @@ class _ContactDetailState extends State<ContactDetail> {
     final cs = Theme.of(context).colorScheme;
     final isWide = MediaQuery.of(context).size.width > 600;
 
+    // A contact in a book shared with the user can be viewed but not changed.
+
+    final readOnly = context.read<AppProvider>().isReadOnly(contact.bookName);
+
     return Dialog(
       insetPadding: EdgeInsets.symmetric(
         horizontal: isWide ? 80 : 16,
@@ -388,14 +392,15 @@ paste into an email, message or another app.
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Row(
                 children: [
-                  TextButton.icon(
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Delete'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: cs.error,
+                  if (!readOnly)
+                    TextButton.icon(
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Delete'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: cs.error,
+                      ),
+                      onPressed: () => _confirmDelete(context),
                     ),
-                    onPressed: () => _confirmDelete(context),
-                  ),
                   const Spacer(),
                   MarkdownTooltip(
                     message: '**View PDF**\n\n'
@@ -412,12 +417,14 @@ paste into an email, message or another app.
                     onPressed: () => Navigator.of(context).pop(),
                     child: const Text('Close'),
                   ),
-                  const Gap(8),
-                  FilledButton.icon(
-                    icon: const Icon(Icons.edit),
-                    label: const Text('Edit'),
-                    onPressed: () => _openEdit(context),
-                  ),
+                  if (!readOnly) ...[
+                    const Gap(8),
+                    FilledButton.icon(
+                      icon: const Icon(Icons.edit),
+                      label: const Text('Edit'),
+                      onPressed: () => _openEdit(context),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -80,7 +80,7 @@ class _ImportScreenState extends State<ImportScreen> {
   /// Resolve the selected book name against the current book list, falling
   /// back to the first available book (or null when there are none).
   String? _resolvedBook(AppProvider provider) {
-    final names = provider.books.map((b) => b.name).toList();
+    final names = provider.ownBooks.map((b) => b.name).toList();
     if (_selectedBook != null && names.contains(_selectedBook)) {
       return _selectedBook;
     }
@@ -91,7 +91,7 @@ class _ImportScreenState extends State<ImportScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final provider = context.watch<AppProvider>();
-    final books = provider.books;
+    final books = provider.ownBooks;
     final bookNames = books.map((b) => b.name).toList();
 
     // Resolve the selected book against the current list.
@@ -344,7 +344,7 @@ class _ImportScreenState extends State<ImportScreen> {
           .replaceAll(RegExp(r'^rolopod_'), '')
           .replaceAll(RegExp(r'_\d{8}_\d{4}'), '')
           .replaceAll(RegExp(r'\.json$'), '');
-      final targetBook = provider.books.any((b) => b.name == bookName)
+      final targetBook = provider.ownBooks.any((b) => b.name == bookName)
           ? bookName
           : _resolvedBook(provider) ??
               provider.primaryBook?.name ??
@@ -377,9 +377,9 @@ class _ImportScreenState extends State<ImportScreen> {
           fileName: file.name,
           contacts: contacts,
           initialBook: targetBook,
-          availableBooks: provider.books.isEmpty
+          availableBooks: provider.ownBooks.isEmpty
               ? [targetBook]
-              : provider.books.map((b) => b.name).toList(),
+              : provider.ownBooks.map((b) => b.name).toList(),
         ),
       );
 
@@ -511,9 +511,9 @@ class _ImportScreenState extends State<ImportScreen> {
           fileName: file.name,
           contacts: contacts,
           initialBook: bookName,
-          availableBooks: provider.books.isEmpty
+          availableBooks: provider.ownBooks.isEmpty
               ? [bookName]
-              : provider.books.map((b) => b.name).toList(),
+              : provider.ownBooks.map((b) => b.name).toList(),
         ),
       );
 

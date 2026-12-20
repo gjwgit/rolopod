@@ -127,6 +127,21 @@ class PodService {
     }
   }
 
+  /// Load a book another Pod owner has shared with the user, by its full
+  /// [url]. solidpod decrypts it with the key the owner shared on granting.
+  ///
+  /// Returns the raw JSON string, or null on error (e.g. access revoked).
+  static Future<String?> loadSharedBook(String url) async {
+    try {
+      dev.log('[Pod] Reading shared $url …', name: 'PodService');
+      return _ttlToJson(await readExternalPod(url));
+    } catch (e, st) {
+      debugPrint('[Pod] loadSharedBook error ($url): $e\n$st');
+      dev.log('[Pod] loadSharedBook error ($url): $e', name: 'PodService');
+      return null;
+    }
+  }
+
   /// Delete [bookName] from the pod and remove it from the index.
   ///
   /// Returns null on success, or an error message on failure.

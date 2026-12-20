@@ -21,6 +21,10 @@ This app has been pair programmed by [Graham
 Williams](https://togaware.com/Graham.Williams.html) and [Claude
 Code](https://claude.com/product/claude-code).
 
+## 2.0 Shared address books
+
++ Share address books with other Pods, read-only [2.0.0 20261220 gjw]
+
 ## 1.3 Dated contact details
 
 + Tags page to list, rename and delete tags [1.3.4 20261221 gjw]

@@ -26,6 +26,7 @@
 library;
 
 import 'package:gap/gap.dart';
+import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:solidui/solidui.dart';
@@ -84,7 +85,10 @@ class SettingsScreen extends StatelessWidget {
             ),
             const Gap(8),
             Text(
-              'Address books that others have shared with you.',
+              'Address books that other Pod owners have shared with you are '
+              'listed above with the owner in brackets, and appear among '
+              'your contacts. They are read-only. A new share shows up the '
+              'next time you refresh from your Pod.',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 13,
@@ -172,7 +176,7 @@ class _BookTile extends StatelessWidget {
         title: Text(book.name),
         subtitle: Text(
           book.isSharedWithMe
-              ? 'Shared with you'
+              ? 'Shared with you, read-only'
               : book.sharedWith.isEmpty
                   ? 'Private'
                   : 'Shared with ${book.sharedWith.length} '
@@ -182,10 +186,19 @@ class _BookTile extends StatelessWidget {
         // Only show sharing actions for books the user owns.
         trailing: book.isSharedWithMe
             ? null
-            : IconButton(
-                icon: const Icon(Icons.share_outlined),
-                tooltip: 'Manage sharing',
-                onPressed: () => _manageSharing(context, book),
+            : MarkdownTooltip(
+                message: '''
+
+**Share**
+
+Share this address book with other Pod owners by their WebID. They see
+it, read-only, in their own RoloPod.
+
+''',
+                child: IconButton(
+                  icon: const Icon(Icons.share_outlined),
+                  onPressed: () => _manageSharing(context, book),
+                ),
               ),
       ),
     );

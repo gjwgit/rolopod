@@ -34,6 +34,7 @@ import 'package:rolopod/models/address_book.dart';
 import 'package:rolopod/models/contact.dart';
 import 'package:rolopod/models/duplicate_detector.dart';
 import 'package:rolopod/services/pod_service.dart';
+import 'package:rolopod/utils/retag.dart';
 
 enum AppState { idle, loading, loaded, error }
 
@@ -219,6 +220,26 @@ class AppProvider extends ChangeNotifier {
       list.removeWhere((c) => c.id == id);
     }
     notifyListeners();
+  }
+
+  /// Rename tag [from] to [to] on every contact in the user's own books,
+  /// merging into [to] where a contact already has it, or remove [from] when
+  /// [to] is null. Books shared with the user are left alone, as they are
+  /// never saved back. Returns the number of contacts changed in each book,
+  /// so the caller can save those books.
+  Map<String, int> replaceTag(String from, String? to) {
+    final shared = _books.where((b) => b.isSharedWithMe).map((b) => b.name);
+    final changed = <String, int>{};
+    for (final MapEntry(key: book, value: list) in _contactsByBook.entries) {
+      if (shared.contains(book)) continue;
+      for (var i = 0; i < list.length; i++) {
+        if (!list[i].tags.contains(from)) continue;
+        list[i] = list[i].copyWith(tags: retag(list[i].tags, from, to));
+        changed.update(book, (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
+    notifyListeners();
+    return changed;
   }
 
   // ── Import ─────────────────────────────────────────────────────────────────

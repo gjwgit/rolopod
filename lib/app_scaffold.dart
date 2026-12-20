@@ -35,6 +35,7 @@ import 'package:rolopod/screens/contacts_screen.dart';
 import 'package:rolopod/screens/duplicates_screen.dart';
 import 'package:rolopod/screens/import_screen.dart';
 import 'package:rolopod/screens/settings_screen.dart';
+import 'package:rolopod/screens/tags_screen.dart';
 import 'package:rolopod/services/app_provider.dart';
 import 'package:rolopod/widgets/pod_refresh_action.dart';
 import 'package:rolopod/widgets/startup_overlay.dart';
@@ -179,6 +180,13 @@ class _AppScaffoldState extends State<AppScaffold> {
           tooltip: '**Birthdays**\n\nA month calendar with your contacts'
               ' birthdays marked.',
           child: _withStartupOverlay(const BirthdayCalendarScreen()),
+        ),
+        SolidMenuItem(
+          title: 'Tags',
+          icon: Icons.label,
+          tooltip: '**Tags**\n\n'
+              'Your contacts listed under each of their tags.',
+          child: _withStartupOverlay(const TagsScreen()),
         ),
         SolidMenuItem(
           title: 'Duplicates',

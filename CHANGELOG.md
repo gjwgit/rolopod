@@ -23,6 +23,7 @@ Code](https://claude.com/product/claude-code).
 
 ## 1.3 Dated contact details
 
++ Tags page to list, rename and delete tags [1.3.4 20261221 gjw]
 + Template v0.8.14, drop the XWayland workaround [1.3.3 20261213 gjw]
 + Busy spinner on Save until the contact is written [1.3.2 20261206 gjw]
 + Updated to material_ui with solidui 2.0.0 [1.3.1 20261206 gjw]

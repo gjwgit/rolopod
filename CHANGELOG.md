@@ -23,6 +23,7 @@ Code](https://claude.com/product/claude-code).
 
 ## 2.1 Use Without a Pod
 
++ Default profile menu with Refresh from Pod, Login, Logout [2.1.3 20261221 gjw]
 + Snap keeps its key via the secret portal, no snap connect [2.1.2 20261221 gjw]
 + Update to solidui 2.1.3, sharing pages back and titles [2.1.1 20261221 gjw]
 + Use without a Pod, contacts move to the Pod on first login [2.1.0 20261221 gjw]

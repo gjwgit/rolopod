@@ -38,7 +38,6 @@ import 'package:rolopod/screens/import_screen.dart';
 import 'package:rolopod/screens/settings_screen.dart';
 import 'package:rolopod/screens/tags_screen.dart';
 import 'package:rolopod/services/app_provider.dart';
-import 'package:rolopod/widgets/pod_refresh_action.dart';
 import 'package:rolopod/widgets/startup_overlay.dart';
 
 class AppScaffold extends StatefulWidget {
@@ -127,9 +126,11 @@ class _AppScaffoldState extends State<AppScaffold> {
   Widget build(BuildContext context) {
     context.watch<AppProvider>();
 
+    // 20261221 gjw The profile menu is solidui's default, as in timepod and
+    // radiopod: Profile, Refresh from Pod, Change Pod Password, Backup Pod,
+    // and Login or Logout. Nothing here turns any of them off.
+
     return SolidScaffold(
-      showLogout: false,
-      showLogin: false,
       themeToggle: const SolidThemeToggleConfig(enabled: true),
       aboutConfig: SolidAboutConfig(
         applicationName: appName,
@@ -176,12 +177,7 @@ class _AppScaffoldState extends State<AppScaffold> {
           changelogUrl:
               'https://github.com/gjwgit/rolopod/blob/dev/CHANGELOG.md',
         ),
-        actions: [
-          buildPodRefreshAction(
-            context: context,
-            onRefresh: context.read<AppProvider>().refreshFromPod,
-          ),
-        ],
+        onRefreshFromPod: context.read<AppProvider>().refreshFromPod,
       ),
       menu: [
         SolidMenuItem(

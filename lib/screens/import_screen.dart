@@ -1,6 +1,6 @@
 /// ImportScreen — import contacts from BBDB or vCard files.
 ///
-// Time-stamp: <Tuesday 2026-04-21 14:20:32 +1000 Graham Williams>
+// Time-stamp: <Wednesday 2026-12-23 08:19:55 +1100 Graham Williams>
 ///
 /// Copyright (C) 2026, Togaware Pty Ltd
 ///
@@ -157,10 +157,10 @@ class _ImportScreenState extends State<ImportScreen> {
               ),
             ],
 
-            // ── Backup & Restore ──────────────────────────────────────────
+            // ── Export & Import ──────────────────────────────────────────
             const Gap(32),
             Text(
-              'Backup & Restore',
+              'Export & Import',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const Gap(8),
@@ -178,7 +178,7 @@ class _ImportScreenState extends State<ImportScreen> {
                 MarkdownTooltip(
                   message: selected == null
                       ? 'No address book available to export.'
-                      : '**Export Backup**\n\n'
+                      : '**Export JSON**\n\n'
                           'Save a JSON backup of "$selected" '
                           '($count $entryWord) as '
                           'rolopod_${selected}_YYYYMMDD_HHMM.json. You will '
@@ -186,20 +186,20 @@ class _ImportScreenState extends State<ImportScreen> {
                           'somewhere safe so you can restore it later.',
                   child: FilledButton.icon(
                     icon: const Icon(Icons.download),
-                    label: const Text('Export Backup'),
+                    label: const Text('Export JSON'),
                     onPressed: (_loading || selected == null)
                         ? null
                         : () => _export(context, selected, ExportFormat.json),
                   ),
                 ),
                 MarkdownTooltip(
-                  message: '**Import Backup**\n\n'
+                  message: '**Import JSON**\n\n'
                       'Restore contacts from a previously exported RoloPod '
                       'JSON backup file. Restored contacts are merged into '
                       'the matching address book.',
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.upload),
-                    label: const Text('Import Backup'),
+                    label: const Text('Import JSON'),
                     onPressed:
                         _loading ? null : () => _pickAndImportJson(context),
                   ),

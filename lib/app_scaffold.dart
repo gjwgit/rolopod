@@ -1,6 +1,6 @@
 /// AppScaffold — main SolidScaffold with left nav for RoloPod.
 ///
-// Time-stamp: <Friday 2026-09-25 18:04:41 +1000 Graham Williams>
+// Time-stamp: <Wednesday 2026-12-23 08:16:39 +1100 Graham Williams>
 ///
 /// Copyright (C) 2026, Togaware Pty Ltd
 ///
@@ -38,6 +38,7 @@ import 'package:rolopod/screens/import_screen.dart';
 import 'package:rolopod/screens/settings_screen.dart';
 import 'package:rolopod/screens/tags_screen.dart';
 import 'package:rolopod/services/app_provider.dart';
+import 'package:rolopod/widgets/session_expired_dialog.dart';
 import 'package:rolopod/widgets/startup_overlay.dart';
 
 class AppScaffold extends StatefulWidget {
@@ -71,12 +72,24 @@ class _AppScaffoldState extends State<AppScaffold> {
     provider.setStartupPhase(StartupPhase.unlocking);
     try {
       var loggedIn = false;
+      var known = false;
       try {
         loggedIn = await isUserLoggedIn();
+        known = true;
       } on Object catch (e) {
         debugPrint('[AppScaffold] login state unknown, using device: $e');
       }
       if (!mounted) return;
+
+      // 20261223 gjw As in InnerPod and RadioPod, note at start up when a
+      // previous login has since expired, rather than leave the user to
+      // discover later that the books are only on this device. A login state
+      // that could not be found out is no reason to claim it expired.
+
+      if (known) {
+        await noteExpiredSession(context, loggedIn: loggedIn);
+        if (!mounted) return;
+      }
 
       // Prompt for the security key if not already cached.
       // This shows the key entry popup on all platforms including Android.
@@ -158,7 +171,7 @@ class _AppScaffoldState extends State<AppScaffold> {
         - Browse and search across multiple address books
         - Import from Emacs BBDB or vCard files
         - Find and merge duplicate contacts
-        - Backup and restore your contacts as JSON
+        - Export and restore your contacts as JSON
         - Share address books with other Pod owners
         - Export contacts as JSON, BBDB, vCard or PDF
         - Security key management for encrypted data
@@ -215,10 +228,10 @@ class _AppScaffoldState extends State<AppScaffold> {
           child: _withStartupOverlay(const SettingsScreen()),
         ),
         SolidMenuItem(
-          title: 'Backup',
+          title: 'Export/Import',
           icon: Icons.save_alt,
-          tooltip: '**Backup**\n\n'
-              'Back up and restore your contacts, or import from '
+          tooltip: '**Export/Import**\n\n'
+              'Export and restore your contacts, or import from '
               'BBDB or vCard files.',
           child: _withStartupOverlay(const ImportScreen()),
         ),

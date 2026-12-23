@@ -34,6 +34,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'package:rolopod/app_scaffold.dart';
 import 'package:rolopod/services/app_provider.dart';
+import 'package:rolopod/services/pod_login_record.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -73,16 +74,27 @@ void main() async {
     ),
   );
 
+  // 20261223 gjw Skip the login page only on a device that has never been
+  // logged in to a Pod from RoloPod. See PodLoginRecord.
+
+  final skipLogin = !await PodLoginRecord.seen();
+
   runApp(
     ChangeNotifierProvider<AppProvider>.value(
       value: appProvider,
-      child: const RoloPodApp(),
+      child: RoloPodApp(skipLogin: skipLogin),
     ),
   );
 }
 
 class RoloPodApp extends StatefulWidget {
-  const RoloPodApp({super.key});
+  const RoloPodApp({super.key, this.skipLogin = true});
+
+  /// Whether to go straight into the app at start-up, rather than show the
+  /// login page. A saved session that can be restored goes straight in
+  /// either way.
+
+  final bool skipLogin;
 
   @override
   State<RoloPodApp> createState() => _RoloPodAppState();
@@ -121,9 +133,13 @@ class _RoloPodAppState extends State<RoloPodApp> {
       // are kept on this device until the user logs in to a Pod, from the
       // status bar; they are then merged into the Pod. After that a saved
       // session is restored at start-up, so the Pod is used by default.
+      //
+      // 20261223 gjw Once a Pod has been used, a session that cannot be
+      // restored stops at the login page instead of quietly using this
+      // device. Its close button still goes into the app without a Pod.
 
       home: SolidLogin(
-        skipLogin: true,
+        skipLogin: widget.skipLogin,
         title: 'RoloPod'.toUpperCase().replaceAll(' - ', '\n'),
         image: const AssetImage('assets/images/app_image.jpg'),
         logo: const AssetImage('assets/images/app_icon.png'),

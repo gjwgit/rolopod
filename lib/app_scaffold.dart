@@ -38,7 +38,7 @@ import 'package:rolopod/screens/import_screen.dart';
 import 'package:rolopod/screens/settings_screen.dart';
 import 'package:rolopod/screens/tags_screen.dart';
 import 'package:rolopod/services/app_provider.dart';
-import 'package:rolopod/widgets/session_expired_dialog.dart';
+import 'package:rolopod/services/pod_login_record.dart';
 import 'package:rolopod/widgets/startup_overlay.dart';
 
 class AppScaffold extends StatefulWidget {
@@ -72,24 +72,17 @@ class _AppScaffoldState extends State<AppScaffold> {
     provider.setStartupPhase(StartupPhase.unlocking);
     try {
       var loggedIn = false;
-      var known = false;
       try {
         loggedIn = await isUserLoggedIn();
-        known = true;
       } on Object catch (e) {
         debugPrint('[AppScaffold] login state unknown, using device: $e');
       }
+
+      // 20261223 gjw From now on, start-up shows the login page whenever the
+      // saved session cannot be restored. See PodLoginRecord.
+
+      if (loggedIn) await PodLoginRecord.note();
       if (!mounted) return;
-
-      // 20261223 gjw As in InnerPod and RadioPod, note at start up when a
-      // previous login has since expired, rather than leave the user to
-      // discover later that the books are only on this device. A login state
-      // that could not be found out is no reason to claim it expired.
-
-      if (known) {
-        await noteExpiredSession(context, loggedIn: loggedIn);
-        if (!mounted) return;
-      }
 
       // Prompt for the security key if not already cached.
       // This shows the key entry popup on all platforms including Android.

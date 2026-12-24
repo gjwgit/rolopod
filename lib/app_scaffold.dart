@@ -27,7 +27,6 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:solidpod/solidpod.dart';
 import 'package:solidui/solidui.dart';
 
 import 'package:rolopod/constants/app.dart';
@@ -38,7 +37,6 @@ import 'package:rolopod/screens/import_screen.dart';
 import 'package:rolopod/screens/settings_screen.dart';
 import 'package:rolopod/screens/tags_screen.dart';
 import 'package:rolopod/services/app_provider.dart';
-import 'package:rolopod/services/pod_login_record.dart';
 import 'package:rolopod/widgets/startup_overlay.dart';
 
 class AppScaffold extends StatefulWidget {
@@ -80,11 +78,6 @@ class _AppScaffoldState extends State<AppScaffold> {
       } on Object catch (e) {
         debugPrint('[AppScaffold] login state unknown, using device: $e');
       }
-
-      // 20261223 gjw From now on, start-up shows the login page whenever the
-      // saved session cannot be restored. See PodLoginRecord.
-
-      if (loggedIn) await PodLoginRecord.note();
 
       // 20261224 gjw Only with a Pod login is there a Pod to unlock. Without
       // one the data comes from this device, and the overlay keeps saying

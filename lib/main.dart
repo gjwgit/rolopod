@@ -34,7 +34,6 @@ import 'package:window_manager/window_manager.dart';
 
 import 'package:rolopod/app_scaffold.dart';
 import 'package:rolopod/services/app_provider.dart';
-import 'package:rolopod/services/pod_login_record.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -74,27 +73,20 @@ void main() async {
     ),
   );
 
-  // 20261223 gjw Skip the login page only on a device that has never been
-  // logged in to a Pod from RoloPod. See PodLoginRecord.
-
-  final skipLogin = !await PodLoginRecord.seen();
+  // 20261224 gjw solidui 2.3 now keeps the record of a Pod login on this
+  // device and decides from it whether start-up shows the login page, with
+  // skipLogin left unset on SolidLogin.
 
   runApp(
     ChangeNotifierProvider<AppProvider>.value(
       value: appProvider,
-      child: RoloPodApp(skipLogin: skipLogin),
+      child: const RoloPodApp(),
     ),
   );
 }
 
 class RoloPodApp extends StatefulWidget {
-  const RoloPodApp({super.key, this.skipLogin = true});
-
-  /// Whether to go straight into the app at start-up, rather than show the
-  /// login page. A saved session that can be restored goes straight in
-  /// either way.
-
-  final bool skipLogin;
+  const RoloPodApp({super.key});
 
   @override
   State<RoloPodApp> createState() => _RoloPodAppState();
@@ -137,9 +129,16 @@ class _RoloPodAppState extends State<RoloPodApp> {
       // 20261223 gjw Once a Pod has been used, a session that cannot be
       // restored stops at the login page instead of quietly using this
       // device. Its close button still goes into the app without a Pod.
+      //
+      // 20261224 gjw solidui 2.3 now keeps the login record and decides
+      // this, with skipLogin left unset.
 
       home: SolidLogin(
-        skipLogin: widget.skipLogin,
+        // 20261224 gjw Names RoloPod's folder on the Pod and the record
+        // solidui keeps of a Pod login on this device. The app name already
+        // lowercases to it, so the Pod folder is unchanged.
+
+        appDirectory: 'rolopod',
         title: 'RoloPod'.toUpperCase().replaceAll(' - ', '\n'),
         image: const AssetImage('assets/images/app_image.jpg'),
         logo: const AssetImage('assets/images/app_icon.png'),

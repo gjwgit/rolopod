@@ -23,6 +23,7 @@ Code](https://claude.com/product/claude-code).
 
 ## 2.1 Use Without a Pod
 
++ Say Unlocking your Pod at start up only with a Pod login [2.1.7 20261224 gjw]
 + Android adaptive icon and signed release builds [2.1.6 20261224 gjw]
 + Start into app if no Pod, else Login page if timed out [2.1.5 20261223 gjw]
 + Note at start up when a previous Pod login has expired [2.1.4 20261223 gjw]
